@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import router from '@/router'
 
-const router = useRouter()
-
+const authStore = useAuthStore()
 // Form state
 const studentId = ref('')
 const password = ref('')
@@ -18,33 +18,28 @@ const togglePassword = () => {
 // Handle form submission and M1 client-side validation
 const handleLogin = async () => {
   errorMessage.value = ''
-  
-  if (!studentId.value.trim()) {
-    errorMessage.value = 'Username is required.'
-    return
-  }
-  if (!password.value.trim()) {
-    errorMessage.value = 'Password is required.'
-    return
-  }
-  
-  const firstLetter = studentId.value.toLowerCase().charAt(0)
-  if (studentId.value.toLowerCase() !== 'admin' && !['e', 'i', 't'].includes(firstLetter)) {
-    errorMessage.value = 'Enter the correct Username.'
+
+  if (!studentId.value.trim() || !password.value) {
+    errorMessage.value = 'Please enter both your ID and password.'
     return
   }
 
   isLoading.value = true
-  
-  setTimeout(() => {
-    isLoading.value = false
-    if (studentId.value === 'admin') {
+  try {
+    const loggedInUser = await authStore.login(studentId.value, password.value)
+    if (loggedInUser.role === 'AGENT' || loggedInUser.role === 'ADMIN') {
       router.push('/admin/inbox')
     } else {
       router.push('/claims')
     }
-  }, 500)
+  } catch (err: unknown) {
+    errorMessage.value =
+      err instanceof Error ? err.message : 'Login failed. Make sure json-server is running.'
+  } finally {
+    isLoading.value = false
+  }
 }
+
 </script>
 
 <template>

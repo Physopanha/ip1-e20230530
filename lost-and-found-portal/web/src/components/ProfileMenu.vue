@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
+const authStore = useAuthStore()
 const isOpen = ref(false)
 const menuRef = ref<HTMLElement | null>(null)
 
@@ -17,10 +19,10 @@ const goToProfile = () => {
 
 const handleLogout = () => {
   isOpen.value = false
+  authStore.logout()
   router.push('/login')
 }
 
-// Close dropdown when clicking outside
 const handleClickOutside = (event: MouseEvent) => {
   if (menuRef.value && !menuRef.value.contains(event.target as Node)) {
     isOpen.value = false
@@ -49,6 +51,11 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
       v-if="isOpen"
       class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1.5 z-50 text-gray-800"
     >
+      <div v-if="authStore.user" class="px-4 py-2 border-b border-gray-100">
+        <p class="text-xs font-bold text-gray-900 truncate">{{ authStore.user.fullName }}</p>
+        <p class="text-xs text-gray-500 truncate">{{ authStore.user.id }}</p>
+      </div>
+
       <button
         @click="goToProfile"
         class="cursor-pointer w-full text-left px-4 py-2.5 text-sm font-medium flex items-center gap-2.5 hover:bg-blue-50 hover:text-blue-700 transition-colors"
