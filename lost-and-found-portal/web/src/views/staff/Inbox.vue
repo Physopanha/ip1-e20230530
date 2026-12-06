@@ -4,6 +4,8 @@ import { useClaimStore, type ClaimStatus } from '@/stores/claims'
 import ProfileMenu from '@/components/ProfileMenu.vue'
 import router from '@/router'
 
+defineOptions({ name: 'StaffInbox' })
+
 const claimStore = useClaimStore()
 
 // Sidebar Filter State
@@ -78,7 +80,7 @@ const nextPage = () => {
 const updateStatus = async (claim: { id: string }, newStatus: string) => {
   try {
     await claimStore.updateClaimStatus(claim.id, newStatus as ClaimStatus)
-  } catch (err) {
+  } catch {
     alert('Failed to update status.')
   }
 }

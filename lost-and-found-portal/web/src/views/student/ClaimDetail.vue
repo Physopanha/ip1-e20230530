@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useClaimStore, type ClaimStatus } from '@/stores/claims'
-import { useAuthStore } from '@/stores/auth'
+import { useAuthStore, type User } from '@/stores/auth'
 import ProfileMenu from '@/components/ProfileMenu.vue'
 
 const route = useRoute()
 const router = useRouter()
 const claimStore = useClaimStore()
 const authStore = useAuthStore()
+const poster = ref<User | null>(null)
 
 const claimId = route.params.id as string
 
@@ -21,7 +22,17 @@ onMounted(() => {
 const claim = computed(() => {
   return claimStore.claims.find((c) => c.id === claimId)
 })
-
+watch(
+  () => claim.value?.requesterId,
+  async (requesterId) => {
+    if (requesterId) {
+      poster.value = await authStore.getUserById(requesterId)
+    } else {
+      poster.value = null
+    }
+  },
+  { immediate: true },
+)
 // Only true if the logged-in user created this post
 const isOwner = computed(() => {
   return !!claim.value && claim.value.requesterId === authStore.user?.id
@@ -62,7 +73,7 @@ const saveEdit = async () => {
       status: editStatus.value,
     })
     isEditing.value = false
-  } catch (err) {
+  } catch {
     alert('Failed to save changes.')
   } finally {
     isSaving.value = false
@@ -75,7 +86,7 @@ const handleDelete = async () => {
   try {
     await claimStore.deleteClaim(claim.value.id)
     router.push('/claims')
-  } catch (err) {
+  } catch {
     alert('Failed to delete claim.')
   }
 }
@@ -84,7 +95,9 @@ const handleDelete = async () => {
 <template>
   <div class="min-h-screen bg-white flex flex-col">
     <!-- Top Navigation Bar -->
-    <header class="sticky top-0 z-40 bg-blue-900 text-white p-4 flex justify-between items-center shadow-md shrink-0">
+    <header
+      class="sticky top-0 z-40 bg-blue-900 text-white p-4 flex justify-between items-center shadow-md shrink-0"
+    >
       <div class="flex items-center gap-3 cursor-pointer" @click="router.push('/claims')">
         <img
           src="@/assets/Logo.png"
@@ -173,7 +186,7 @@ const handleDelete = async () => {
             <p class="text-sm text-gray-500 mb-4">
               Posted by:
               <span class="font-medium text-gray-700">
-                {{ claim.requesterName || claim.requesterId || 'Unknown' }}
+                {{ poster?.fullName || claim.requesterName || claim.requesterId || 'Unknown' }}
               </span>
             </p>
             <p class="text-gray-700 text-lg leading-relaxed mb-6 max-w-2xl font-serif italic">
@@ -274,6 +287,7 @@ const handleDelete = async () => {
               <!-- Delete Button -->
               <button
                 v-if="isOwner"
+                type="button"
                 @click="handleDelete"
                 class="cursor-pointer px-6 py-2 border-2 border-gray-300 rounded-md text-sm font-bold text-gray-700 hover:bg-red-50 hover:text-red-700 hover:border-red-300 hover:shadow-md transition-all duration-200 mb-1"
               >
@@ -281,6 +295,30 @@ const handleDelete = async () => {
               </button>
             </div>
           </form>
+        </div>
+        <!-- Full Width Divider -->
+        <hr class="border-t-2 border-gray-400 my-10 w-full" />
+
+        <!-- Bottom Section: Contact Info -->
+        <div class="flex justify-between items-end w-full pb-8">
+          <div class="flex flex-col gap-2">
+            <div class="text-2xl text-gray-900 mb-1">
+              <span class="font-normal">Telephone:</span><br />
+              <span class="text-xl">{{ poster?.telephone || 'Not provided' }}</span>
+            </div>
+            <div class="text-2xl text-gray-900 mb-6">
+              <span class="font-normal">Email:</span><br />
+              <span class="text-xl">{{ poster?.email || 'Not provided' }}</span>
+            </div>
+
+            <div>
+              <button
+                class="cursor-pointer px-6 py-2 border-2 border-gray-300 rounded-lg text-gray-800 font-medium hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 hover:shadow-md transition-all duration-200"
+              >
+                Contact SA Staff
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </main>

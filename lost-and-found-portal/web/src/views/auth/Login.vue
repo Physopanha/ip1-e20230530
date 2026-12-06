@@ -3,6 +3,8 @@ import { ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import router from '@/router'
 
+defineOptions({ name: 'LoginView' })
+
 const authStore = useAuthStore()
 // Form state
 const studentId = ref('')

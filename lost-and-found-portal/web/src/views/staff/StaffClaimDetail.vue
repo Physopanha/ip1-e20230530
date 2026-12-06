@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useClaimStore, type ClaimStatus } from '@/stores/claims'
 import ProfileMenu from '@/components/ProfileMenu.vue'
+import { useAuthStore, type User } from '@/stores/auth'
 
 const route = useRoute()
 const router = useRouter()
 const claimStore = useClaimStore()
+const authStore = useAuthStore()
+const poster = ref<User | null>(null)
 
 const claimId = route.params.id as string
 
@@ -19,6 +22,19 @@ onMounted(() => {
 const claim = computed(() => {
   return claimStore.claims.find((c) => c.id === claimId)
 })
+
+watch(
+  () => claim.value?.requesterId,
+  async (requesterId) => {
+    if (requesterId) {
+      poster.value = await authStore.getUserById(requesterId)
+    } else {
+      poster.value = null
+    }
+  },
+  { immediate: true },
+)
+
 
 // Edit mode state
 const isEditing = ref(false)
@@ -55,7 +71,7 @@ const saveEdit = async () => {
       status: editStatus.value,
     })
     isEditing.value = false
-  } catch (err) {
+  } catch {
     alert('Failed to save changes.')
   } finally {
     isSaving.value = false
@@ -68,7 +84,7 @@ const handleDelete = async () => {
   try {
     await claimStore.deleteClaim(claim.value.id)
     router.push('/admin/inbox')
-  } catch (err) {
+  } catch {
     alert('Failed to delete claim.')
   }
 }
@@ -168,7 +184,7 @@ const handleDelete = async () => {
             <p class="text-sm text-gray-500 mb-4">
               Posted by:
               <span class="font-medium text-gray-700">
-                {{ claim.requesterName || claim.requesterId || 'Unknown' }}
+                {{ poster?.fullName || claim.requesterName || claim.requesterId || 'Unknown' }}
               </span>
             </p>
             <p class="text-gray-700 text-lg leading-relaxed mb-6 max-w-2xl font-serif italic">
@@ -279,11 +295,11 @@ const handleDelete = async () => {
           <div class="flex flex-col gap-2">
             <div class="text-2xl text-gray-900 mb-1">
               <span class="font-normal">Telephone:</span><br />
-              <span class="text-xl">0123456789</span>
+              <span class="text-xl">{{ poster?.telephone || 'Not provided' }}</span>
             </div>
             <div class="text-2xl text-gray-900 mb-6">
               <span class="font-normal">Email:</span><br />
-              <span class="text-xl">hello@gmail.com</span>
+              <span class="text-xl">{{ poster?.email || 'Not provided' }}</span>
             </div>
 
             <div>

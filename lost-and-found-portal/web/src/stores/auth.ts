@@ -74,6 +74,16 @@ export const useAuthStore = defineStore('auth', () => {
     })
   }
 
+  const getUserById = async (id: string): Promise<User | null> => {
+    try {
+      const res = await axios.get(`${API_URL}/users/${id}`)
+      const { password: _, ...safeUser } = res.data
+      return safeUser
+    } catch {
+      return null
+    }
+  }
+
   return {
     user,
     isAuthenticated,
@@ -82,5 +92,6 @@ export const useAuthStore = defineStore('auth', () => {
     logout,
     updateProfile,
     changePassword,
+    getUserById,
   }
 })

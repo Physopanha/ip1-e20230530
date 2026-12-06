@@ -30,9 +30,9 @@ export const useClaimStore = defineStore('claims', () => {
     try {
       const response = await axios.get('http://localhost:3000/claims')
       claims.value = response.data
-    } catch (err: any) {
-      error.value = err.message || 'Failed to fetch claims'
-    } finally {
+    } catch (err: unknown) {
+    error.value = err instanceof Error ? err.message : 'An error occurred.'
+    }   finally {
       isLoading.value = false
     }
   }
@@ -43,9 +43,8 @@ export const useClaimStore = defineStore('claims', () => {
     try {
       await axios.delete(`http://localhost:3000/claims/${id}`)
       claims.value = claims.value.filter((c) => c.id !== id)
-    } catch (err: any) {
-      error.value = err.message || 'Error deleting claim'
-      throw err
+    } catch (err: unknown) {
+    error.value = err instanceof Error ? err.message : 'An error occurred.'
     } finally {
       isLoading.value = false
     }
@@ -59,9 +58,8 @@ export const useClaimStore = defineStore('claims', () => {
       if (index !== -1) {
         claims.value[index] = response.data
       }
-    } catch (err: any) {
-      error.value = err.message || 'Error updating status'
-      throw err
+    } catch (err: unknown) {
+    error.value = err instanceof Error ? err.message : 'An error occurred.'
     }
   }
 
@@ -81,9 +79,8 @@ export const useClaimStore = defineStore('claims', () => {
       if (index !== -1) {
         claims.value[index] = response.data
       }
-    } catch (err: any) {
-      error.value = err.message || 'Error updating claim'
-      throw err
+    } catch (err: unknown) {
+    error.value = err instanceof Error ? err.message : 'An error occurred.'
     }
   }
 

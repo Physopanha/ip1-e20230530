@@ -87,7 +87,7 @@ const handleSubmit = async () => {
 
     // Goes back to /claims for students, or /admin/inbox for staff
     router.back()
-  } catch (err) {
+  } catch {
     errorMessage.value = 'Failed to submit report. Make sure json-server is running.'
   } finally {
     isSubmitting.value = false

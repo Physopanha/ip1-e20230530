@@ -4,6 +4,8 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import ProfileMenu from '@/components/ProfileMenu.vue'
 
+defineOptions({ name: 'UserProfile' })
+
 const router = useRouter()
 const authStore = useAuthStore()
 
@@ -51,8 +53,8 @@ const handleSave = async () => {
     setTimeout(() => {
       savedMessage.value = false
     }, 2000)
-  } catch (err: any) {
-    errors.value.fullName = err.message || 'Failed to save profile changes.'
+  } catch (err: unknown) {
+    errors.value.fullName = err instanceof Error ? err.message : 'Failed to save profile changes.'
   }
 }
 
@@ -109,8 +111,9 @@ const handleChangePassword = async () => {
     setTimeout(() => {
       showPasswordModal.value = false
     }, 1500)
-  } catch (err: any) {
-    passwordErrors.value.current = err.message || 'Current password is incorrect.'
+  } catch (err: unknown) {
+    passwordErrors.value.current =
+      err instanceof Error ? err.message : 'Current password is incorrect.'
   }
 }
 </script>
