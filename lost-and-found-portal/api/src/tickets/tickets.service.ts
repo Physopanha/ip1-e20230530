@@ -13,7 +13,14 @@ const USER_PUBLIC_SELECT = {
   studentId: true,
   fullName: true,
   email: true,
+  telephone: true,
   role: true,
+};
+
+const TICKET_INCLUDE = {
+  requester: { select: USER_PUBLIC_SELECT },
+  category: true,
+  tags: { include: { tag: true } },
 };
 
 @Injectable()
@@ -24,17 +31,14 @@ export class TicketsService {
     try {
       return await this.prisma.ticket.create({
         data: dto,
-        include: {
-          user: { select: USER_PUBLIC_SELECT },
-          category: true,
-        },
+        include: TICKET_INCLUDE,
       });
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2003'
       ) {
-        throw new BadRequestException('Invalid userId or categoryId');
+        throw new BadRequestException('Invalid requesterId or categoryId');
       }
       throw error;
     }
@@ -63,10 +67,7 @@ export class TicketsService {
 
     return this.prisma.ticket.findMany({
       where,
-      include: {
-        user: { select: USER_PUBLIC_SELECT },
-        category: true,
-      },
+      include: TICKET_INCLUDE,
       orderBy: { createdAt: 'desc' },
     });
   }
@@ -74,14 +75,7 @@ export class TicketsService {
   async findOne(id: number) {
     const ticket = await this.prisma.ticket.findUnique({
       where: { id },
-      include: {
-        user: { select: USER_PUBLIC_SELECT },
-        category: true,
-        comments: {
-          include: { user: { select: USER_PUBLIC_SELECT } },
-          orderBy: { createdAt: 'asc' },
-        },
-      },
+      include: TICKET_INCLUDE,
     });
     if (!ticket) {
       throw new NotFoundException(`Ticket #${id} not found`);
@@ -95,17 +89,14 @@ export class TicketsService {
       return await this.prisma.ticket.update({
         where: { id },
         data: dto,
-        include: {
-          user: { select: USER_PUBLIC_SELECT },
-          category: true,
-        },
+        include: TICKET_INCLUDE,
       });
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2003'
       ) {
-        throw new BadRequestException('Invalid userId or categoryId');
+        throw new BadRequestException('Invalid requesterId or categoryId');
       }
       throw error;
     }

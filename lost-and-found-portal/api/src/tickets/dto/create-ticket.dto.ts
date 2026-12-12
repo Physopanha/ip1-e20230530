@@ -1,11 +1,5 @@
+import { IsEnum, IsInt, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 import { TicketStatus } from '@prisma/client';
-import {
-  IsEnum,
-  IsInt,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-} from 'class-validator';
 
 export class CreateTicketDto {
   @IsString()
@@ -29,7 +23,7 @@ export class CreateTicketDto {
   imageUrl?: string;
 
   @IsInt()
-  userId: number;
+  requesterId: number;
 
   @IsInt()
   categoryId: number;
