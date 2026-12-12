@@ -1,8 +1,11 @@
 import { PrismaClient, Role, TicketStatus } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
 
 async function main() {
+  const passwordHash = await bcrypt.hash('password123', 10);
+
   // 1. Seed Users
   const student = await prisma.user.upsert({
     where: { studentId: 'e20230530' },
@@ -10,34 +13,34 @@ async function main() {
     create: {
       studentId: 'e20230530',
       fullName: 'Sopanha Phy',
-      email: 'sopanha@itc.edu.kh',
+      email: 'e20230530@itc.edu.kh',
       telephone: '012345678',
-      passwordHash: 'hashed_password_placeholder',
-      role: Role.STUDENT,
+      passwordHash,
+      role: Role.REQUESTER,
     },
   });
 
-  const staff = await prisma.user.upsert({
+  const agent = await prisma.user.upsert({
     where: { studentId: 'staff001' },
     update: {},
     create: {
       studentId: 'staff001',
       fullName: 'SA Staff Member',
-      email: 'staff@itc.edu.kh',
+      email: 'staff001@itc.edu.kh',
       telephone: '012999888',
-      passwordHash: 'hashed_password_placeholder',
-      role: Role.STAFF,
+      passwordHash,
+      role: Role.AGENT,
     },
   });
 
-  const admin = await prisma.user.upsert({
+  await prisma.user.upsert({
     where: { studentId: 'admin001' },
     update: {},
     create: {
       studentId: 'admin001',
       fullName: 'Portal Admin',
-      email: 'admin@itc.edu.kh',
-      passwordHash: 'hashed_password_placeholder',
+      email: 'admin001@itc.edu.kh',
+      passwordHash,
       role: Role.ADMIN,
     },
   });
@@ -46,66 +49,95 @@ async function main() {
   const electronics = await prisma.category.upsert({
     where: { name: 'Electronic' },
     update: {},
-    create: { name: 'Electronic', isActive: true },
+    create: { name: 'Electronic' },
   });
 
   const personal = await prisma.category.upsert({
     where: { name: 'Personal Items' },
     update: {},
-    create: { name: 'Personal Items', isActive: true },
+    create: { name: 'Personal Items' },
   });
 
-  const school = await prisma.category.upsert({
+  await prisma.category.upsert({
     where: { name: 'School Property' },
     update: {},
-    create: { name: 'School Property', isActive: true },
+    create: { name: 'School Property' },
   });
 
-  // 3. Seed Sample Tickets
-  const ticket1 = await prisma.ticket.create({
-    data: {
-      title: 'Black Wireless Earbuds',
-      description: 'Left in Building A, Room 204 after OS lecture.',
-      status: TicketStatus.LOST,
-      lastSeen: 'Building A - Room 204',
-      userId: student.id,
-      categoryId: electronics.id,
-    },
+  // 3. Seed Tags
+  const urgentTag = await prisma.tag.upsert({
+    where: { name: 'Urgent' },
+    update: {},
+    create: { name: 'Urgent' },
   });
 
-  await prisma.ticket.create({
-    data: {
-      title: 'Blue Water Bottle',
-      description: 'Found near the main library entrance.',
-      status: TicketStatus.FOUND,
-      lastSeen: 'Main Library',
-      userId: staff.id,
-      categoryId: personal.id,
-    },
+  const buildingATag = await prisma.tag.upsert({
+    where: { name: 'Building A' },
+    update: {},
+    create: { name: 'Building A' },
   });
 
-  // 4. Seed Sample Comments
-  await prisma.comment.createMany({
-    data: [
-      {
-        content: 'It has a small scratch on the charging case.',
-        isInternal: false,
-        ticketId: ticket1.id,
-        userId: student.id,
+  // 4. Seed Sample Tickets (only if none exist)
+  const existingTickets = await prisma.ticket.count();
+  if (existingTickets === 0) {
+    const ticket1 = await prisma.ticket.create({
+      data: {
+        title: 'Black Wallet',
+        description: 'Lost near the library entrance.',
+        status: TicketStatus.FOUND,
+        lastSeen: 'Library Entrance',
+        requesterId: student.id,
+        categoryId: personal.id,
+        tags: {
+          create: [{ tagId: urgentTag.id }],
+        },
       },
-      {
-        content: 'Checked bin #4, matching earbuds found. Waiting for ID check.',
-        isInternal: true,
-        ticketId: ticket1.id,
-        userId: staff.id,
-      },
-    ],
-  });
+    });
 
-  console.log('Database seeded successfully:', {
-    users: [student.studentId, staff.studentId, admin.studentId],
-    categories: [electronics.name, personal.name, school.name],
-  });
+    const ticket2 = await prisma.ticket.create({
+      data: {
+        title: 'Black Wireless Earbuds',
+        description: 'Left in Building A, Room 204 after OS lecture.',
+        status: TicketStatus.LOST,
+        lastSeen: 'Building A - Room 204',
+        requesterId: student.id,
+        categoryId: electronics.id,
+        tags: {
+          create: [{ tagId: buildingATag.id }],
+        },
+      },
+    });
+
+    // 5. Seed Initial Activity Logs
+    await prisma.activityLog.createMany({
+      data: [
+        {
+          userId: student.id,
+          action: 'CREATE',
+          entityType: 'TICKET',
+          entityId: ticket1.id,
+          newValue: { title: ticket1.title, status: ticket1.status },
+        },
+        {
+          userId: agent.id,
+          action: 'STATUS_CHANGE',
+          entityType: 'TICKET',
+          entityId: ticket1.id,
+          oldValue: { status: 'LOST' },
+          newValue: { status: 'FOUND' },
+        },
+        {
+          userId: student.id,
+          action: 'CREATE',
+          entityType: 'TICKET',
+          entityId: ticket2.id,
+          newValue: { title: ticket2.title, status: ticket2.status },
+        },
+      ],
+    });
+  }
+
+  console.log('Seed completed successfully.');
 }
 
 main()
