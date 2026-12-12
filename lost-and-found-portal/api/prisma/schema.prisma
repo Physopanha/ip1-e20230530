@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+} 
+
+enum Role {
+  STUDENT
+  STAFF
+  ADMIN
+}
+
+enum TicketStatus {
+  LOST
+  FOUND
+  CLAIMED
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  studentId    String    @unique
+  fullName     String
+  email        String    @unique
+  telephone    String?
+  passwordHash String
+  role         Role      @default(STUDENT)
+  createdAt    DateTime  @default(now())
+
+  tickets      Ticket[]
+  comments     Comment[]
+}
+
+model Category {
+  id       Int      @id @default(autoincrement())
+  name     String   @unique
+  isActive Boolean  @default(true)
+
+  tickets  Ticket[]
+}
+
+model Ticket {
+  id          Int          @id @default(autoincrement())
+  title       String
+  description String
+  status      TicketStatus @default(LOST)
+  lastSeen    String?
+  imageUrl    String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  userId      Int
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  categoryId  Int
+  category    Category     @relation(fields: [categoryId], references: [id])
+
+  comments    Comment[]
+}
+
+model Comment {
+  id         Int      @id @default(autoincrement())
+  content    String
+  isInternal Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  ticketId   Int
+  ticket     Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  userId     Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
