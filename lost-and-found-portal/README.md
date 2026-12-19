@@ -1,48 +1,77 @@
-# lost-and-found-portal
+# ITC Student Lost and Found Portal
 
-This template should help get you started developing with Vue 3 in Vite.
+A full-stack campus Lost and Found portal built for the Institute of Technology of Cambodia (ITC) to connect students with the Student Association (SA).
 
-## Recommended IDE Setup
+**Stack:** Vue 3 + TypeScript (Pinia) · NestJS · PostgreSQL + Prisma · Docker
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+---
 
-## Recommended Browser Setup
+## Prerequisites
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+- **Node.js** (v18+ recommended)
+- **Docker Desktop** (for PostgreSQL)
 
-## Type Support for `.vue` Imports in TS
+---
 
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
+## Quick Start (Backend + Database)
 
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
-
-```sh
-npm install
+### 1. Start PostgreSQL in Docker
+From the repository root (`lost-and-found-portal/`):
+```bash
+docker compose up -d
 ```
 
-### Compile and Hot-Reload for Development
+### 2. Configure Environment Variables
+Copy the example environment file inside `api/`:
+```bash
+cd api
+cp .env.example .env
+```
+Ensure `DATABASE_URL` in `api/.env` matches your `docker-compose.yml` PostgreSQL credentials.
 
-```sh
+### 3. Install Dependencies, Migrate, and Seed
+```bash
+npm install
+npx prisma migrate dev
+npx prisma db seed
+```
+
+### 4. Run the NestJS API
+```bash
+npm run start:dev
+```
+The API will be available at `http://localhost:3000/api` (e.g., `GET /api/tickets`, `GET /api/categories`, `GET /api/users`).
+
+---
+
+## Running the Frontend (M1 Prototype)
+
+In a separate terminal from the repository root:
+```bash
+cd web
+npm install
 npm run dev
 ```
 
-### Type-Check, Compile and Minify for Production
+---
 
-```sh
-npm run build
-```
+## Seeded Accounts
 
-### Lint with [ESLint](https://eslint.org/)
+All seeded accounts use the default password: `password123`
 
-```sh
-npm run lint
-```
+| Role | Student / Staff ID | Email | Full Name |
+| :--- | :--- | :--- | :--- |
+| `REQUESTER` | `e20230530` | `e20230530@itc.edu.kh` | Sopanha Phy |
+| `AGENT` | `staff001` | `staff001@itc.edu.kh` | SA Staff Member |
+| `ADMIN` | `admin001` | `admin001@itc.edu.kh` | Portal Admin |
+
+---
+
+## Project Structure & Documentation
+
+- `api/` — NestJS REST API, Prisma schema, migrations, and seed script
+- `web/` — Vue 3 + TypeScript frontend application
+- `docs/api.md` — REST API contract
+- `docs/erd.md` — Entity-Relationship Diagram (Mermaid)
+- `PROPOSAL.md` — Project scope, user stories, and requirements
+- `MILESTONES.md` — Milestone reflections (M1 & M2)
